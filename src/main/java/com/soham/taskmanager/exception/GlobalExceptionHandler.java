@@ -98,6 +98,7 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> handleGenericException(Exception ex) {
+        
         // The client only sees a generic message, so the stack trace must be logged
         // here or the root cause of a 500 is lost entirely.
         log.error("Unhandled exception while processing request", ex);
@@ -118,8 +119,10 @@ public class GlobalExceptionHandler {
     }
 
     private static Map<String, Object> baseBody(HttpStatus status, String error) {
+        
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("timestamp", LocalDateTime.now().toString());
+        
         body.put("status", status.value());
         body.put("error", error);
         return body;
