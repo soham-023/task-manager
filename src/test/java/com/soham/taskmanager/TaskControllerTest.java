@@ -92,6 +92,7 @@ class TaskControllerTest {
     @Test
     void getAllTasks_filterByStatus() throws Exception {
         createSampleTask("Task A", Task.Priority.LOW, Task.Status.TODO);
+        
         createSampleTask("Task B", Task.Priority.HIGH, Task.Status.DONE);
 
         mockMvc.perform(get("/api/tasks").param("status", "TODO"))
@@ -113,12 +114,14 @@ class TaskControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content", hasSize(1)))
             
+            
                 .andExpect(jsonPath("$.content[0].title", is("High Task")));
     }
 
     @Test
     void getAllTasks_searchByTitle() throws Exception {
         createSampleTask("Buy groceries", Task.Priority.MEDIUM, Task.Status.TODO);
+        
         createSampleTask("Read book", Task.Priority.LOW, Task.Status.TODO);
 
         mockMvc.perform(get("/api/tasks").param("search", "grocer"))
