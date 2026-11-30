@@ -2,6 +2,7 @@ package com.soham.taskmanager;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.soham.taskmanager.model.Task;
+
 import com.soham.taskmanager.repository.TaskRepository;
 import org.junit.jupiter.api.BeforeEach;
 
@@ -32,7 +33,6 @@ class TaskControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
-    
 
     @Autowired
     private TaskRepository taskRepository;
@@ -49,7 +49,9 @@ class TaskControllerTest {
 
     // --- Helper ---
     
+    
     private Task createSampleTask(String title, Task.Priority priority, Task.Status status) {
+        
         
         Task task = new Task(title, "Description for " + title, priority, status);
         
@@ -75,6 +77,7 @@ class TaskControllerTest {
     @Test
     void getAllTasks_returnsAllTasks() throws Exception {
         createSampleTask("Task 1", Task.Priority.LOW, Task.Status.TODO);
+        
         createSampleTask("Task 2", Task.Priority.HIGH, Task.Status.DONE);
 
         mockMvc.perform(get("/api/tasks"))
