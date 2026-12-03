@@ -72,8 +72,10 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<Map<String, Object>> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        
         String message = "Invalid value '" + ex.getValue() + "' for parameter '" + ex.getName() + "'"
                 + allowedValuesSuffix(ex.getRequiredType());
+        
         return buildError(HttpStatus.BAD_REQUEST, "Bad Request", message);
     }
 
@@ -85,9 +87,11 @@ public class GlobalExceptionHandler {
         // Well-formed JSON with a value of the wrong type (e.g. "priority": "URGENT")
         // gets a message naming the field and, for enums, the accepted values.
         if (ex.getCause() instanceof InvalidFormatException invalid && !invalid.getPath().isEmpty()) {
+            
             String field = invalid.getPath().get(invalid.getPath().size() - 1).getFieldName();
             String message = "Invalid value '" + invalid.getValue() + "' for field '" + field + "'"
                     + allowedValuesSuffix(invalid.getTargetType());
+            
             return buildError(HttpStatus.BAD_REQUEST, "Bad Request", message);
         }
         return buildError(HttpStatus.BAD_REQUEST, "Bad Request", "Malformed or unreadable request body");
@@ -110,6 +114,7 @@ public class GlobalExceptionHandler {
 
     /** For enum types, returns ". Must be one of: A, B, C"; otherwise an empty string. */
     private static String allowedValuesSuffix(Class<?> type) {
+        
         if (type == null || !type.isEnum()) {
             return "";
         }
@@ -121,10 +126,13 @@ public class GlobalExceptionHandler {
     private static Map<String, Object> baseBody(HttpStatus status, String error) {
         
         Map<String, Object> body = new LinkedHashMap<>();
+        
         body.put("timestamp", LocalDateTime.now().toString());
         
         body.put("status", status.value());
+        
         body.put("error", error);
+        
         return body;
     }
 
