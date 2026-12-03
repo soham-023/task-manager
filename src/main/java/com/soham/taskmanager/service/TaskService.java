@@ -3,6 +3,7 @@ package com.soham.taskmanager.service;
 import com.soham.taskmanager.dto.TaskStats;
 import com.soham.taskmanager.exception.ResourceNotFoundException;
 import com.soham.taskmanager.model.Task;
+
 import com.soham.taskmanager.repository.TaskRepository;
 
 import org.springframework.data.domain.Page;
@@ -39,6 +40,7 @@ public class TaskService {
     public Page<Task> getAllTasks(Task.Status status, Task.Priority priority, Task.Category category,
                                   String keyword, Pageable pageable) {
         
+        
         String normalizedKeyword = (keyword == null || keyword.isBlank()) ? null : escapeLikePattern(keyword.trim());
         return taskRepository.findWithFilters(status, priority, category, normalizedKeyword, pageable);
     }
@@ -60,6 +62,7 @@ public class TaskService {
     public Task getTaskById(Long id) {
         return taskRepository.findById(id)
             
+            
                 .orElseThrow(() -> new ResourceNotFoundException("Task", id));
     }
 
@@ -72,7 +75,9 @@ public class TaskService {
     public Task createTask(Task task) {
         // Only new tasks are checked: an existing task may legitimately become
         // overdue and still needs to be editable.
+        
         if (task.getDueDate() != null && task.getDueDate().isBefore(LocalDate.now())) {
+            
             throw new IllegalArgumentException("Due date cannot be in the past");
         }
         return taskRepository.save(task);
@@ -87,10 +92,12 @@ public class TaskService {
     public Task updateTask(Long id, Task updatedTask) {
         Task existing = getTaskById(id);
         existing.setTitle(updatedTask.getTitle());
+        
         existing.setDescription(updatedTask.getDescription());
         
         existing.setPriority(updatedTask.getPriority());
         existing.setStatus(updatedTask.getStatus());
+        
         existing.setDueDate(updatedTask.getDueDate());
         existing.setCategory(updatedTask.getCategory());
         return taskRepository.save(existing);
@@ -103,6 +110,7 @@ public class TaskService {
      */
     @Transactional
     public void deleteTask(Long id) {
+        
         Task existing = getTaskById(id);
         
         taskRepository.delete(existing);
@@ -116,6 +124,7 @@ public class TaskService {
     @Transactional
     public Task updateTaskStatus(Long id, Task.Status status) {
         Task existing = getTaskById(id);
+        
         
         existing.setStatus(status);
         return taskRepository.save(existing);
