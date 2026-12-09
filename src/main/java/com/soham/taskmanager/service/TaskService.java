@@ -5,7 +5,8 @@ import com.soham.taskmanager.exception.ResourceNotFoundException;
 import com.soham.taskmanager.model.Task;
 
 import com.soham.taskmanager.repository.TaskRepository;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -24,7 +25,8 @@ import java.time.LocalDate;
 @Service
 @Transactional(readOnly = true)
 public class TaskService {
-    
+
+    private static final Logger log = LoggerFactory.getLogger(TaskService.class);
 
     private final TaskRepository taskRepository;
 
@@ -80,7 +82,9 @@ public class TaskService {
             
             throw new IllegalArgumentException("Due date cannot be in the past");
         }
-        return taskRepository.save(task);
+        Task saved = taskRepository.save(task);
+        log.info("Created task id={} priority={} category={}", saved.getId(), saved.getPriority(), saved.getCategory());
+        return saved;
     }
 
     /**
@@ -100,6 +104,7 @@ public class TaskService {
         
         existing.setDueDate(updatedTask.getDueDate());
         existing.setCategory(updatedTask.getCategory());
+        log.info("Updated task id={}", id);
         return taskRepository.save(existing);
     }
 
@@ -114,6 +119,7 @@ public class TaskService {
         Task existing = getTaskById(id);
         
         taskRepository.delete(existing);
+        log.info("Deleted task id={}", id);
     }
 
     /**
@@ -126,7 +132,9 @@ public class TaskService {
         Task existing = getTaskById(id);
         
         
+        Task.Status previous = existing.getStatus();
         existing.setStatus(status);
+        log.info("Changed status of task id={} from {} to {}", id, previous, existing.getStatus());
         return taskRepository.save(existing);
         
     }
