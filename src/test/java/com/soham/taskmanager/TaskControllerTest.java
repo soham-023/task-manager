@@ -499,4 +499,12 @@ class TaskControllerTest {
                 .andExpect(jsonPath("$.status", is(415)))
                 .andExpect(jsonPath("$.message", containsString("application/json")));
     }
+
+    @Test
+    void unknownPath_returns404_insteadOf500() throws Exception {
+        mockMvc.perform(get("/api/does-not-exist"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status", is(404)))
+                .andExpect(jsonPath("$.error", is("Not Found")));
+    }
 }

@@ -15,6 +15,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.time.LocalDateTime;
 import java.util.Arrays;
@@ -44,6 +45,15 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, Object>> handleResourceNotFound(ResourceNotFoundException ex) {
         
         return buildError(HttpStatus.NOT_FOUND, "Not Found", ex.getMessage());
+    }
+
+    /**
+     * Handle requests for paths that map to no endpoint or static file (404),
+     * e.g. {@code /api/unknown}. Previously these reached the catch-all as 500s.
+     */
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<Map<String, Object>> handleNoResource(NoResourceFoundException ex) {
+        return buildError(HttpStatus.NOT_FOUND, "Not Found", "No endpoint found for '/" + ex.getResourcePath() + "'");
     }
 
     /**
