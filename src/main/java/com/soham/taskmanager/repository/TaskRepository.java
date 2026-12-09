@@ -38,6 +38,7 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
                                @Param("priority") Task.Priority priority,
                                
                                @Param("category") Task.Category category,
+                               
                                @Param("keyword") String keyword,
                                Pageable pageable);
 
@@ -51,9 +52,9 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
      * due date is strictly before {@code today}.
      */
     @Query("SELECT COUNT(t) FROM Task t WHERE t.status <> :excludedStatus " +
-           
            "AND t.dueDate IS NOT NULL AND t.dueDate < :today")
     long countByStatusNotAndDueDateBefore(@Param("excludedStatus") Task.Status excludedStatus,
+                                          
                                           @Param("today") LocalDate today);
 
     /**
@@ -62,7 +63,6 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
      * so renaming the enum constant cannot silently break the query.
      */
     default long countOverdueTasks(LocalDate today) {
-        
         return countByStatusNotAndDueDateBefore(Task.Status.DONE, today);
     }
 }
