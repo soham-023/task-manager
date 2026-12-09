@@ -2,6 +2,7 @@ package com.soham.taskmanager.repository;
 
 import com.soham.taskmanager.model.Task;
 import org.springframework.data.domain.Page;
+
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -27,10 +28,13 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
     @Query("SELECT t FROM Task t WHERE " +
            "(:status IS NULL OR t.status = :status) AND " +
            
+           
            "(:priority IS NULL OR t.priority = :priority) AND " +
            "(:category IS NULL OR t.category = :category) AND " +
+           
            "(:keyword IS NULL OR LOWER(t.title) LIKE LOWER(CONCAT('%', :keyword, '%')) ESCAPE '!')")
     Page<Task> findWithFilters(@Param("status") Task.Status status,
+                               
                                @Param("priority") Task.Priority priority,
                                
                                @Param("category") Task.Category category,
