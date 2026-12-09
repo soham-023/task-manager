@@ -519,4 +519,38 @@ class TaskControllerTest {
                 .andExpect(jsonPath("$.fieldErrors.title", is("Title is required")))
                 .andExpect(jsonPath("$.fieldErrors.description", is("Description must be at most 500 characters")));
     }
+
+    @Test
+    void updateTask_returns404_whenNotFound() throws Exception {
+        mockMvc.perform(put("/api/tasks/999")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\": \"Ghost\"}"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message", is("Task not found with id: 999")));
+    }
+
+    @Test
+    void deleteTask_returns404_whenNotFound() throws Exception {
+        mockMvc.perform(delete("/api/tasks/999"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void updateTaskStatus_returns404_whenNotFound() throws Exception {
+        mockMvc.perform(patch("/api/tasks/999/status")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\": \"DONE\"}"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void updateTask_returns400_whenTitleTooLong() throws Exception {
+        Task task = createSampleTask("Short", Task.Priority.LOW, Task.Status.TODO);
+
+        mockMvc.perform(put("/api/tasks/" + task.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\": \"" + "t".repeat(101) + "\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.title", is("Title must be at most 100 characters")));
+    }
 }
