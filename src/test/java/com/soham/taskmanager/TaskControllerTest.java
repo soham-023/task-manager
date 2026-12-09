@@ -489,4 +489,14 @@ class TaskControllerTest {
                 .andExpect(jsonPath("$.status", is(405)))
                 .andExpect(jsonPath("$.message", containsString("DELETE")));
     }
+
+    @Test
+    void createTask_returns415_forNonJsonContentType() throws Exception {
+        mockMvc.perform(post("/api/tasks")
+                        .contentType(MediaType.TEXT_PLAIN)
+                        .content("title=Plain"))
+                .andExpect(status().isUnsupportedMediaType())
+                .andExpect(jsonPath("$.status", is(415)))
+                .andExpect(jsonPath("$.message", containsString("application/json")));
+    }
 }

@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 
 import org.springframework.validation.FieldError;
@@ -111,6 +112,16 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, Object>> handleMethodNotSupported(HttpRequestMethodNotSupportedException ex) {
         return buildError(HttpStatus.METHOD_NOT_ALLOWED, "Method Not Allowed",
                 "Method '" + ex.getMethod() + "' is not supported for this endpoint");
+    }
+
+    /**
+     * Handle request bodies sent with an unsupported Content-Type (415),
+     * e.g. a POST with {@code text/plain} instead of {@code application/json}.
+     */
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<Map<String, Object>> handleMediaTypeNotSupported(HttpMediaTypeNotSupportedException ex) {
+        return buildError(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Unsupported Media Type",
+                "Content-Type '" + ex.getContentType() + "' is not supported; use application/json");
     }
 
     /**
