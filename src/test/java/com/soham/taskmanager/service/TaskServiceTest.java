@@ -193,4 +193,34 @@ class TaskServiceTest {
 
         assertEquals(new TaskStats(10L, 4L, 3L, 3L, 2L), taskService.getTaskStats());
     }
+
+    @Test
+    void updateTaskStatus_throwsNotFound_andDoesNotSave_whenMissing() {
+        when(taskRepository.findById(9L)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class,
+                () -> taskService.updateTaskStatus(9L, Task.Status.DONE));
+        verify(taskRepository, never()).save(any());
+    }
+
+    @Test
+    void updateTask_allowsPastDueDate_forExistingTask() {
+        Task existing = task(2L, "Was on time");
+        when(taskRepository.findById(2L)).thenReturn(Optional.of(existing));
+        when(taskRepository.save(any(Task.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        LocalDate lastWeek = LocalDate.now().minusWeeks(1);
+        Task changes = new Task("Was on time", null, Task.Priority.LOW, Task.Status.TODO, lastWeek);
+
+        assertEquals(lastWeek, taskService.updateTask(2L, changes).getDueDate());
+    }
+
+    @Test
+    void getAllTasks_escapesWildcardsInKeyword() {
+        Pageable pageable = PageRequest.of(0, 5);
+        Page<Task> page = new PageImpl<>(List.of(), pageable, 0);
+        when(taskRepository.findWithFilters(null, null, null, "50!% off", pageable)).thenReturn(page);
+
+        assertSame(page, taskService.getAllTasks(null, null, null, " 50% off ", pageable));
+    }
 }

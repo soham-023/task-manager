@@ -24,17 +24,17 @@ A clean, modern, and well-structured task management application built with **Sp
 - **Database**: H2 in-memory database
 - **Frontend**: HTML5, Modern CSS3 (Grid & Flexbox), Vanilla JavaScript (ES6+ Fetch API)
 - **Build Tool**: Apache Maven
-- **Testing**: Spring Boot Test, MockMvc, JUnit 5, Hamcrest
-  
+- **Testing**: Spring Boot Test, MockMvc, JUnit 5, Mockito, Hamcrest
 
 ---
 
 ## 📂 Project Structure
 
 ```
-taskmanager/
+task-manager/
 ├── pom.xml
 ├── Dockerfile                                 # Multi-stage image build
+├── .github/workflows/ci.yml                   # GitHub Actions: mvn verify on push/PR
 ├── README.md
 ├── src/
 │   ├── main/
@@ -64,6 +64,8 @@ taskmanager/
 │   │               └── app.js                      # REST API client & UI bindings
 │   └── test/java/com/soham/taskmanager/
 │       ├── TaskControllerTest.java                 # REST API integration tests (MockMvc)
+│       ├── model/
+│       │   └── TaskTest.java                       # Entity defaults & lifecycle unit tests
 │       ├── repository/
 │       │   └── TaskRepositoryTest.java             # JPQL query tests (@DataJpaTest, H2)
 │       └── service/
@@ -82,7 +84,8 @@ taskmanager/
 Navigate to the project root and start the Spring Boot application:
 
 ```bash
-cd taskmanager
+git clone https://github.com/soham-023/task-manager.git
+cd task-manager
 mvn spring-boot:run
 ```
 
@@ -108,6 +111,12 @@ Execute the full test suite (integration + unit tests):
 
 ```bash
 mvn test
+```
+
+To run exactly what CI runs (compile, test and package):
+
+```bash
+mvn -B verify
 ```
 
 ---
@@ -187,5 +196,7 @@ Errors are returned as JSON with a consistent shape:
 | Status | When |
 |---|---|
 | `400` | Validation failure (with a `fieldErrors` map), malformed JSON, unknown enum value, or invalid paging/sorting parameter |
-| `404` | No task exists with the given ID |
+| `404` | No task exists with the given ID, or no endpoint exists at the path |
+| `405` | HTTP method not supported by the endpoint (e.g. `DELETE /api/tasks`) |
+| `415` | Request body is not sent as `application/json` |
 | `500` | Unexpected server error |

@@ -477,4 +477,80 @@ class TaskControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.status", is("Status is required")));
     }
+
+    // ==========================================
+    // Error handling
+    // ==========================================
+
+    @Test
+    void unsupportedMethod_returns405_insteadOf500() throws Exception {
+        mockMvc.perform(delete("/api/tasks"))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(jsonPath("$.status", is(405)))
+                .andExpect(jsonPath("$.message", containsString("DELETE")));
+    }
+
+    @Test
+    void createTask_returns415_forNonJsonContentType() throws Exception {
+        mockMvc.perform(post("/api/tasks")
+                        .contentType(MediaType.TEXT_PLAIN)
+                        .content("title=Plain"))
+                .andExpect(status().isUnsupportedMediaType())
+                .andExpect(jsonPath("$.status", is(415)))
+                .andExpect(jsonPath("$.message", containsString("application/json")));
+    }
+
+    @Test
+    void unknownPath_returns404_insteadOf500() throws Exception {
+        mockMvc.perform(get("/api/does-not-exist"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status", is(404)))
+                .andExpect(jsonPath("$.error", is("Not Found")));
+    }
+
+    @Test
+    void createTask_reportsEveryInvalidField() throws Exception {
+        String longDescription = "x".repeat(501);
+        mockMvc.perform(post("/api/tasks")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\": \"\", \"description\": \"" + longDescription + "\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error", is("Validation Failed")))
+                .andExpect(jsonPath("$.fieldErrors.title", is("Title is required")))
+                .andExpect(jsonPath("$.fieldErrors.description", is("Description must be at most 500 characters")));
+    }
+
+    @Test
+    void updateTask_returns404_whenNotFound() throws Exception {
+        mockMvc.perform(put("/api/tasks/999")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\": \"Ghost\"}"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message", is("Task not found with id: 999")));
+    }
+
+    @Test
+    void deleteTask_returns404_whenNotFound() throws Exception {
+        mockMvc.perform(delete("/api/tasks/999"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void updateTaskStatus_returns404_whenNotFound() throws Exception {
+        mockMvc.perform(patch("/api/tasks/999/status")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\": \"DONE\"}"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void updateTask_returns400_whenTitleTooLong() throws Exception {
+        Task task = createSampleTask("Short", Task.Priority.LOW, Task.Status.TODO);
+
+        mockMvc.perform(put("/api/tasks/" + task.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\": \"" + "t".repeat(101) + "\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.title", is("Title must be at most 100 characters")));
+    }
 }

@@ -7,19 +7,22 @@ import org.springframework.http.HttpStatus;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.time.LocalDateTime;
 import java.util.Arrays;
 
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 
 
@@ -45,15 +48,25 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * Handle requests for paths that map to no endpoint or static file (404),
+     * e.g. {@code /api/unknown}. Previously these reached the catch-all as 500s.
+     */
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<Map<String, Object>> handleNoResource(NoResourceFoundException ex) {
+        return buildError(HttpStatus.NOT_FOUND, "Not Found", "No endpoint found for '/" + ex.getResourcePath() + "'");
+    }
+
+    /**
      * Handle validation errors (400) — returns field-level error messages.
      */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, Object>> handleValidationErrors(MethodArgumentNotValidException ex) {
         
-        Map<String, String> fieldErrors = new HashMap<>();
-        
+        // Sorted by field name so the response is deterministic; if a field has several
+        // violations, the first one reported is kept instead of an arbitrary last one.
+        Map<String, String> fieldErrors = new TreeMap<>();
         for (FieldError error : ex.getBindingResult().getFieldErrors()) {
-            fieldErrors.put(error.getField(), error.getDefaultMessage());
+            fieldErrors.putIfAbsent(error.getField(), error.getDefaultMessage());
         }
 
         Map<String, Object> body = baseBody(HttpStatus.BAD_REQUEST, "Validation Failed");
@@ -100,6 +113,26 @@ public class GlobalExceptionHandler {
             return buildError(HttpStatus.BAD_REQUEST, "Bad Request", message);
         }
         return buildError(HttpStatus.BAD_REQUEST, "Bad Request", "Malformed or unreadable request body");
+    }
+
+    /**
+     * Handle requests using an HTTP method the endpoint does not support (405),
+     * e.g. {@code DELETE /api/tasks}. Without this the catch-all turned them into 500s.
+     */
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<Map<String, Object>> handleMethodNotSupported(HttpRequestMethodNotSupportedException ex) {
+        return buildError(HttpStatus.METHOD_NOT_ALLOWED, "Method Not Allowed",
+                "Method '" + ex.getMethod() + "' is not supported for this endpoint");
+    }
+
+    /**
+     * Handle request bodies sent with an unsupported Content-Type (415),
+     * e.g. a POST with {@code text/plain} instead of {@code application/json}.
+     */
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<Map<String, Object>> handleMediaTypeNotSupported(HttpMediaTypeNotSupportedException ex) {
+        return buildError(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Unsupported Media Type",
+                "Content-Type '" + ex.getContentType() + "' is not supported; use application/json");
     }
 
     /**
