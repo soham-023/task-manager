@@ -507,4 +507,16 @@ class TaskControllerTest {
                 .andExpect(jsonPath("$.status", is(404)))
                 .andExpect(jsonPath("$.error", is("Not Found")));
     }
+
+    @Test
+    void createTask_reportsEveryInvalidField() throws Exception {
+        String longDescription = "x".repeat(501);
+        mockMvc.perform(post("/api/tasks")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\": \"\", \"description\": \"" + longDescription + "\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error", is("Validation Failed")))
+                .andExpect(jsonPath("$.fieldErrors.title", is("Title is required")))
+                .andExpect(jsonPath("$.fieldErrors.description", is("Description must be at most 500 characters")));
+    }
 }

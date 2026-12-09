@@ -20,9 +20,9 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 
 
@@ -62,10 +62,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, Object>> handleValidationErrors(MethodArgumentNotValidException ex) {
         
-        Map<String, String> fieldErrors = new HashMap<>();
-        
+        // Sorted by field name so the response is deterministic; if a field has several
+        // violations, the first one reported is kept instead of an arbitrary last one.
+        Map<String, String> fieldErrors = new TreeMap<>();
         for (FieldError error : ex.getBindingResult().getFieldErrors()) {
-            fieldErrors.put(error.getField(), error.getDefaultMessage());
+            fieldErrors.putIfAbsent(error.getField(), error.getDefaultMessage());
         }
 
         Map<String, Object> body = baseBody(HttpStatus.BAD_REQUEST, "Validation Failed");
