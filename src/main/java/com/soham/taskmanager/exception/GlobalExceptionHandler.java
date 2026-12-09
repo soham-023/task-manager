@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -100,6 +101,16 @@ public class GlobalExceptionHandler {
             return buildError(HttpStatus.BAD_REQUEST, "Bad Request", message);
         }
         return buildError(HttpStatus.BAD_REQUEST, "Bad Request", "Malformed or unreadable request body");
+    }
+
+    /**
+     * Handle requests using an HTTP method the endpoint does not support (405),
+     * e.g. {@code DELETE /api/tasks}. Without this the catch-all turned them into 500s.
+     */
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<Map<String, Object>> handleMethodNotSupported(HttpRequestMethodNotSupportedException ex) {
+        return buildError(HttpStatus.METHOD_NOT_ALLOWED, "Method Not Allowed",
+                "Method '" + ex.getMethod() + "' is not supported for this endpoint");
     }
 
     /**

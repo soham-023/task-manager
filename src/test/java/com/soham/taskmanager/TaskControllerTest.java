@@ -477,4 +477,16 @@ class TaskControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.status", is("Status is required")));
     }
+
+    // ==========================================
+    // Error handling
+    // ==========================================
+
+    @Test
+    void unsupportedMethod_returns405_insteadOf500() throws Exception {
+        mockMvc.perform(delete("/api/tasks"))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(jsonPath("$.status", is(405)))
+                .andExpect(jsonPath("$.message", containsString("DELETE")));
+    }
 }
