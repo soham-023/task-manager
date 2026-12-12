@@ -12,4 +12,5 @@ import jakarta.validation.constraints.NotNull;
  * @param status the new workflow status; required
  */
 public record StatusUpdateRequest(@NotNull(message = "Status is required") Task.Status status) {
+    
 }
