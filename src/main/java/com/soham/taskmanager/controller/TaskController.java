@@ -140,6 +140,7 @@ public class TaskController {
      */
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteTask(@PathVariable Long id) {
+        
         taskService.deleteTask(id);
         return ResponseEntity.noContent().build();
     }
@@ -151,6 +152,7 @@ public class TaskController {
      */
     @PatchMapping("/{id}/status")
     public ResponseEntity<Task> updateTaskStatus(
+        
             @PathVariable Long id,
             @Valid @RequestBody StatusUpdateRequest request) {
         Task updated = taskService.updateTaskStatus(id, request.status());
