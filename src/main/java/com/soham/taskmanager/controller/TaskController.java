@@ -4,6 +4,7 @@ import com.soham.taskmanager.dto.StatusUpdateRequest;
 import com.soham.taskmanager.dto.TaskStats;
 import com.soham.taskmanager.model.Task;
 import com.soham.taskmanager.service.TaskService;
+
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -58,6 +59,7 @@ public class TaskController {
             @RequestParam(required = false) String search,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "6") int size,
+        
             @RequestParam(defaultValue = "createdAt") String sortBy,
             @RequestParam(defaultValue = "desc") String sortDir) {
 
@@ -67,6 +69,7 @@ public class TaskController {
         }
         if (!sortDir.equalsIgnoreCase("asc") && !sortDir.equalsIgnoreCase("desc")) {
             throw new IllegalArgumentException("Invalid sortDir: " + sortDir + ". Must be asc or desc");
+            
         }
         if (page < 0) {
             throw new IllegalArgumentException("page must be 0 or greater");
@@ -80,6 +83,7 @@ public class TaskController {
                 : Sort.by(sortBy).descending();
 
         Pageable pageable = PageRequest.of(page, size, sort);
+        
 
         Page<Task> tasks = taskService.getAllTasks(status, priority, category, search, pageable);
 
@@ -92,6 +96,7 @@ public class TaskController {
      */
     @GetMapping("/stats")
     public ResponseEntity<TaskStats> getTaskStats() {
+        
         return ResponseEntity.ok(taskService.getTaskStats());
     }
 
@@ -123,6 +128,7 @@ public class TaskController {
      */
     @PutMapping("/{id}")
     public ResponseEntity<Task> updateTask(@PathVariable Long id, @Valid @RequestBody Task task) {
+        
         Task updated = taskService.updateTask(id, task);
 
         return ResponseEntity.ok(updated);
