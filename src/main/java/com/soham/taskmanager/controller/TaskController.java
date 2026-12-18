@@ -1,6 +1,7 @@
 package com.soham.taskmanager.controller;
 
 import com.soham.taskmanager.dto.StatusUpdateRequest;
+
 import com.soham.taskmanager.dto.TaskStats;
 import com.soham.taskmanager.model.Task;
 import com.soham.taskmanager.service.TaskService;
@@ -26,6 +27,7 @@ public class TaskController {
 
     /** Fields clients are allowed to sort by; anything else is rejected with 400. */
     static final Set<String> ALLOWED_SORT_FIELDS =
+    
             Set.of("createdAt", "updatedAt", "dueDate", "priority", "status", "title");
 
     /** Upper bound on page size to keep responses small. */
@@ -54,6 +56,7 @@ public class TaskController {
     @GetMapping
     public ResponseEntity<Page<Task>> getAllTasks(
             @RequestParam(required = false) Task.Status status,
+        
             @RequestParam(required = false) Task.Priority priority,
             @RequestParam(required = false) Task.Category category,
             @RequestParam(required = false) String search,
@@ -61,6 +64,7 @@ public class TaskController {
             @RequestParam(defaultValue = "6") int size,
         
             @RequestParam(defaultValue = "createdAt") String sortBy,
+        
             @RequestParam(defaultValue = "desc") String sortDir) {
 
         if (!ALLOWED_SORT_FIELDS.contains(sortBy)) {
@@ -68,6 +72,7 @@ public class TaskController {
                     ". Must be one of: " + String.join(", ", ALLOWED_SORT_FIELDS.stream().sorted().toList()));
         }
         if (!sortDir.equalsIgnoreCase("asc") && !sortDir.equalsIgnoreCase("desc")) {
+            
             throw new IllegalArgumentException("Invalid sortDir: " + sortDir + ". Must be asc or desc");
             
         }
@@ -80,6 +85,7 @@ public class TaskController {
 
         Sort sort = sortDir.equalsIgnoreCase("asc")
                 ? Sort.by(sortBy).ascending()
+            
                 : Sort.by(sortBy).descending();
 
         Pageable pageable = PageRequest.of(page, size, sort);
@@ -98,6 +104,7 @@ public class TaskController {
     public ResponseEntity<TaskStats> getTaskStats() {
         
         return ResponseEntity.ok(taskService.getTaskStats());
+        
     }
 
     /**
@@ -106,6 +113,7 @@ public class TaskController {
      */
     @GetMapping("/{id}")
     public ResponseEntity<Task> getTaskById(@PathVariable Long id) {
+        
         Task task = taskService.getTaskById(id);
 
         return ResponseEntity.ok(task);
@@ -117,6 +125,7 @@ public class TaskController {
      */
     @PostMapping
     public ResponseEntity<Task> createTask(@Valid @RequestBody Task task) {
+        
         Task created = taskService.createTask(task);
 
         return new ResponseEntity<>(created, HttpStatus.CREATED);
@@ -142,6 +151,7 @@ public class TaskController {
     public ResponseEntity<Void> deleteTask(@PathVariable Long id) {
         
         taskService.deleteTask(id);
+        
         return ResponseEntity.noContent().build();
     }
 
@@ -155,6 +165,7 @@ public class TaskController {
         
             @PathVariable Long id,
             @Valid @RequestBody StatusUpdateRequest request) {
+        
         Task updated = taskService.updateTaskStatus(id, request.status());
         return ResponseEntity.ok(updated);
     }
