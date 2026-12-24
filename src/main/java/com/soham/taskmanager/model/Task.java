@@ -1,4 +1,5 @@
 package com.soham.taskmanager.model;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -39,9 +40,11 @@ public class Task {
         WORK, PERSONAL, STUDY, FINANCE, OTHER
     }
 
+    // Server-assigned fields are READ_ONLY for JSON: they appear in responses but are
+    // ignored in request bodies, so a client cannot pick (or overwrite) an id or timestamps.
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private Long id;
     
 
@@ -73,10 +76,11 @@ public class Task {
     private LocalDate dueDate;
 
     @Column(name = "created_at", nullable = false, updatable = false)
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private LocalDateTime createdAt;
 
     @Column(name = "updated_at", nullable = false)
-    
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private LocalDateTime updatedAt;
     
 

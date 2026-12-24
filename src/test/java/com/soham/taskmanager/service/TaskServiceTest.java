@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -155,7 +156,7 @@ class TaskServiceTest {
     void getAllTasks_delegatesFiltersAndPageableToRepository() {
         Pageable pageable = PageRequest.of(0, 5);
         Page<Task> page = new PageImpl<>(List.of(task(1L, "a")), pageable, 1);
-        when(taskRepository.findWithFilters(null, Task.Priority.HIGH, Task.Category.WORK, null, pageable)).thenReturn(page);
+        when(taskRepository.findWithFilters(null, Task.Priority.HIGH, Task.Category.WORK, null, null, Task.Status.DONE, pageable)).thenReturn(page);
         
 
         assertSame(page, taskService.getAllTasks(null, Task.Priority.HIGH, Task.Category.WORK, null, pageable));
@@ -165,8 +166,8 @@ class TaskServiceTest {
     void getAllTasks_trimsKeyword_andTreatsBlankAsNoKeyword() {
         Pageable pageable = PageRequest.of(1, 3);
         Page<Task> page = new PageImpl<>(List.of(), pageable, 0);
-        when(taskRepository.findWithFilters(Task.Status.TODO, null, null, "report", pageable)).thenReturn(page);
-        when(taskRepository.findWithFilters(Task.Status.TODO, null, null, null, pageable)).thenReturn(page);
+        when(taskRepository.findWithFilters(Task.Status.TODO, null, null, "report", null, Task.Status.DONE, pageable)).thenReturn(page);
+        when(taskRepository.findWithFilters(Task.Status.TODO, null, null, null, null, Task.Status.DONE, pageable)).thenReturn(page);
         
 
         assertSame(page, taskService.getAllTasks(Task.Status.TODO, null, null, "  report ", pageable));
@@ -219,8 +220,28 @@ class TaskServiceTest {
     void getAllTasks_escapesWildcardsInKeyword() {
         Pageable pageable = PageRequest.of(0, 5);
         Page<Task> page = new PageImpl<>(List.of(), pageable, 0);
-        when(taskRepository.findWithFilters(null, null, null, "50!% off", pageable)).thenReturn(page);
+        when(taskRepository.findWithFilters(null, null, null, "50!% off", null, Task.Status.DONE, pageable)).thenReturn(page);
 
         assertSame(page, taskService.getAllTasks(null, null, null, " 50% off ", pageable));
+    }
+
+    @Test
+    void createTask_clearsId_soSaveInsertsInsteadOfMerging() {
+        Task t = task(42L, "New");
+        when(taskRepository.save(any(Task.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Task saved = taskService.createTask(t);
+
+        assertNull(saved.getId());
+    }
+
+    @Test
+    void getAllTasks_overdueOnly_passesTodayAsCutoff() {
+        Pageable pageable = PageRequest.of(0, 6);
+        Page<Task> page = new PageImpl<>(List.of());
+        when(taskRepository.findWithFilters(null, null, null, null, LocalDate.now(), Task.Status.DONE, pageable))
+                .thenReturn(page);
+
+        assertSame(page, taskService.getAllTasks(null, null, null, null, true, pageable));
     }
 }

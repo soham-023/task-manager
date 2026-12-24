@@ -48,7 +48,7 @@ class TaskRepositoryTest {
 
     @Test
     void findWithFilters_withAllNulls_returnsEverything() {
-        Page<Task> page = taskRepository.findWithFilters(null, null, null, null, FIRST_PAGE);
+        Page<Task> page = taskRepository.findWithFilters(null, null, null, null, null, null, FIRST_PAGE);
         
         assertEquals(4, page.getTotalElements());
     }
@@ -56,7 +56,7 @@ class TaskRepositoryTest {
     @Test
     void findWithFilters_combinesCriteria() {
         Page<Task> page = taskRepository.findWithFilters(
-                Task.Status.TODO, Task.Priority.HIGH, Task.Category.WORK, null, FIRST_PAGE);
+                Task.Status.TODO, Task.Priority.HIGH, Task.Category.WORK, null, null, null, FIRST_PAGE);
 
         assertEquals(1, page.getTotalElements());
         
@@ -65,7 +65,7 @@ class TaskRepositoryTest {
 
     @Test
     void findWithFilters_keywordIsCaseInsensitivePartialMatch() {
-        Page<Task> page = taskRepository.findWithFilters(null, null, null, "REPORT", FIRST_PAGE);
+        Page<Task> page = taskRepository.findWithFilters(null, null, null, "REPORT", null, null, FIRST_PAGE);
 
         assertEquals(2, page.getTotalElements());
         assertEquals("Review report", page.getContent().get(0).getTitle());
@@ -75,7 +75,7 @@ class TaskRepositoryTest {
 
     @Test
     void findWithFilters_appliesPaging() {
-        Page<Task> page = taskRepository.findWithFilters(null, null, null, null, PageRequest.of(1, 3, Sort.by("title")));
+        Page<Task> page = taskRepository.findWithFilters(null, null, null, null, null, null, PageRequest.of(1, 3, Sort.by("title")));
 
         assertEquals(4, page.getTotalElements());
         assertEquals(2, page.getTotalPages());
@@ -108,5 +108,15 @@ class TaskRepositoryTest {
         
         assertNotNull(saved.getCreatedAt());
         assertNotNull(saved.getUpdatedAt());
+    }
+
+    @Test
+    void findWithFilters_overdueAsOf_keepsOnlyOpenTasksDueBeforeThatDate() {
+        Page<Task> page = taskRepository.findWithFilters(null, null, null, null, today, Task.Status.DONE, FIRST_PAGE);
+
+        // Same rule as countOverdueTasks: only "Write report" qualifies.
+        assertEquals(1, page.getTotalElements());
+        assertEquals("Write report", page.getContent().get(0).getTitle());
+        assertEquals(taskRepository.countOverdueTasks(today), page.getTotalElements());
     }
 }

@@ -41,10 +41,20 @@ public class TaskService {
      */
     public Page<Task> getAllTasks(Task.Status status, Task.Priority priority, Task.Category category,
                                   String keyword, Pageable pageable) {
-        
-        
+        return getAllTasks(status, priority, category, keyword, false, pageable);
+    }
+
+    /**
+     * Same as {@link #getAllTasks(Task.Status, Task.Priority, Task.Category, String, Pageable)},
+     * and when {@code overdueOnly} is true keeps only overdue tasks (not {@code DONE}, due
+     * before today), matching the overdue count in {@link #getTaskStats()}.
+     */
+    public Page<Task> getAllTasks(Task.Status status, Task.Priority priority, Task.Category category,
+                                  String keyword, boolean overdueOnly, Pageable pageable) {
         String normalizedKeyword = (keyword == null || keyword.isBlank()) ? null : escapeLikePattern(keyword.trim());
-        return taskRepository.findWithFilters(status, priority, category, normalizedKeyword, pageable);
+        LocalDate overdueAsOf = overdueOnly ? LocalDate.now() : null;
+        return taskRepository.findWithFilters(status, priority, category, normalizedKeyword,
+                overdueAsOf, Task.Status.DONE, pageable);
     }
 
     /**
@@ -82,6 +92,9 @@ public class TaskService {
             
             throw new IllegalArgumentException("Due date cannot be in the past");
         }
+        // Always insert a new row: save() with a non-null id would merge into
+        // (and overwrite) an existing task instead of creating one.
+        task.setId(null);
         Task saved = taskRepository.save(task);
         log.info("Created task id={} priority={} category={}", saved.getId(), saved.getPriority(), saved.getCategory());
         return saved;

@@ -48,6 +48,7 @@ public class TaskController {
      *   - priority: LOW | MEDIUM | HIGH
      *   - category: WORK | PERSONAL | STUDY | FINANCE | OTHER
      *   - search:   keyword to search titles (combined with the filters above)
+     *   - overdue:  true to return only overdue tasks (not DONE, due before today)
      *   - page:     0-indexed page number (default 0)
      *   - size:     page size, 1 to MAX_PAGE_SIZE (default 6)
      *   - sortBy:   createdAt | updatedAt | dueDate | priority | status | title (default "createdAt")
@@ -60,6 +61,7 @@ public class TaskController {
             @RequestParam(required = false) Task.Priority priority,
             @RequestParam(required = false) Task.Category category,
             @RequestParam(required = false) String search,
+            @RequestParam(defaultValue = "false") boolean overdue,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "6") int size,
         
@@ -83,15 +85,15 @@ public class TaskController {
             throw new IllegalArgumentException("size must be between 1 and " + MAX_PAGE_SIZE);
         }
 
-        Sort sort = sortDir.equalsIgnoreCase("asc")
-                ? Sort.by(sortBy).ascending()
-            
-                : Sort.by(sortBy).descending();
+        Sort.Direction direction = sortDir.equalsIgnoreCase("asc") ? Sort.Direction.ASC : Sort.Direction.DESC;
+        // Tie-break on id so rows with equal sort values (e.g. same priority) keep a
+        // stable order; otherwise a task can repeat or vanish between pages.
+        Sort sort = Sort.by(direction, sortBy).and(Sort.by(direction, "id"));
 
         Pageable pageable = PageRequest.of(page, size, sort);
         
 
-        Page<Task> tasks = taskService.getAllTasks(status, priority, category, search, pageable);
+        Page<Task> tasks = taskService.getAllTasks(status, priority, category, search, overdue, pageable);
 
         return ResponseEntity.ok(tasks);
     }
