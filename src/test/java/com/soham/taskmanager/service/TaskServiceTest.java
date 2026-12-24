@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -222,5 +223,15 @@ class TaskServiceTest {
         when(taskRepository.findWithFilters(null, null, null, "50!% off", pageable)).thenReturn(page);
 
         assertSame(page, taskService.getAllTasks(null, null, null, " 50% off ", pageable));
+    }
+
+    @Test
+    void createTask_clearsId_soSaveInsertsInsteadOfMerging() {
+        Task t = task(42L, "New");
+        when(taskRepository.save(any(Task.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Task saved = taskService.createTask(t);
+
+        assertNull(saved.getId());
     }
 }

@@ -16,6 +16,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.hamcrest.Matchers.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -552,5 +553,26 @@ class TaskControllerTest {
                         .content("{\"title\": \"" + "t".repeat(101) + "\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.title", is("Title must be at most 100 characters")));
+    }
+
+    @Test
+    void createTask_ignoresClientSuppliedId_andDoesNotOverwriteExistingTask() throws Exception {
+        Task existing = createSampleTask("Original", Task.Priority.LOW, Task.Status.TODO);
+
+        String body = "{\"id\": " + existing.getId() + ", \"title\": \"Intruder\", "
+                + "\"createdAt\": \"2000-01-01T00:00:00\"}";
+
+        mockMvc.perform(post("/api/tasks")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id", not(existing.getId().intValue())))
+                .andExpect(jsonPath("$.title", is("Intruder")))
+                .andExpect(jsonPath("$.createdAt", not(startsWith("2000"))));
+
+        mockMvc.perform(get("/api/tasks/" + existing.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title", is("Original")));
+        assertEquals(2, taskRepository.count());
     }
 }

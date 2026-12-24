@@ -82,6 +82,9 @@ public class TaskService {
             
             throw new IllegalArgumentException("Due date cannot be in the past");
         }
+        // Always insert a new row: save() with a non-null id would merge into
+        // (and overwrite) an existing task instead of creating one.
+        task.setId(null);
         Task saved = taskRepository.save(task);
         log.info("Created task id={} priority={} category={}", saved.getId(), saved.getPriority(), saved.getCategory());
         return saved;
