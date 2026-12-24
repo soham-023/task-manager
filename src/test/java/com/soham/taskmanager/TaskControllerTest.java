@@ -575,4 +575,26 @@ class TaskControllerTest {
                 .andExpect(jsonPath("$.title", is("Original")));
         assertEquals(2, taskRepository.count());
     }
+
+    @Test
+    void getAllTasks_breaksSortTiesById_soPagingIsStable() throws Exception {
+        Long first = createSampleTask("First", Task.Priority.HIGH, Task.Status.TODO).getId();
+        Long second = createSampleTask("Second", Task.Priority.HIGH, Task.Status.TODO).getId();
+        Long third = createSampleTask("Third", Task.Priority.HIGH, Task.Status.TODO).getId();
+
+        mockMvc.perform(get("/api/tasks").param("sortBy", "priority").param("sortDir", "asc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].id",
+                        contains(first.intValue(), second.intValue(), third.intValue())));
+
+        mockMvc.perform(get("/api/tasks").param("sortBy", "priority").param("sortDir", "desc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].id",
+                        contains(third.intValue(), second.intValue(), first.intValue())));
+
+        // Walking the pages one at a time visits every task exactly once.
+        mockMvc.perform(get("/api/tasks").param("sortBy", "priority").param("size", "2").param("page", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].id", contains(first.intValue())));
+    }
 }

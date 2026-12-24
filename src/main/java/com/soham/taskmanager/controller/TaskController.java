@@ -83,10 +83,10 @@ public class TaskController {
             throw new IllegalArgumentException("size must be between 1 and " + MAX_PAGE_SIZE);
         }
 
-        Sort sort = sortDir.equalsIgnoreCase("asc")
-                ? Sort.by(sortBy).ascending()
-            
-                : Sort.by(sortBy).descending();
+        Sort.Direction direction = sortDir.equalsIgnoreCase("asc") ? Sort.Direction.ASC : Sort.Direction.DESC;
+        // Tie-break on id so rows with equal sort values (e.g. same priority) keep a
+        // stable order; otherwise a task can repeat or vanish between pages.
+        Sort sort = Sort.by(direction, sortBy).and(Sort.by(direction, "id"));
 
         Pageable pageable = PageRequest.of(page, size, sort);
         
