@@ -125,7 +125,7 @@ mvn -B verify
 
 | Method | Endpoint | Description | Query Parameters |
 |---|---|---|---|
-| `GET` | `/api/tasks` | Fetch a page of tasks | `status`, `priority`, `category`, `search`, `page`, `size`, `sortBy`, `sortDir` |
+| `GET` | `/api/tasks` | Fetch a page of tasks | `status`, `priority`, `category`, `search`, `overdue`, `page`, `size`, `sortBy`, `sortDir` |
 | `GET` | `/api/tasks/stats` | Dashboard counts: `total`, `todo`, `inProgress`, `done`, `overdue` | - |
 | `GET` | `/api/tasks/{id}` | Fetch a single task by ID | - |
 | `POST` | `/api/tasks` | Create a new task | - |
@@ -141,12 +141,14 @@ mvn -B verify
 | `priority` | `LOW`, `MEDIUM`, `HIGH` | all |
 | `category` | `WORK`, `PERSONAL`, `STUDY`, `FINANCE`, `OTHER` | all |
 | `search` | case-insensitive keyword matched against the title (combined with the filters above) | - |
+| `overdue` | `true` to return only overdue tasks (not `DONE`, due before today, same rule as `/stats`) | `false` |
 | `page` | 0-indexed page number, `>= 0` | `0` |
 | `size` | page size, `1`–`100` | `6` |
 | `sortBy` | `createdAt`, `updatedAt`, `dueDate`, `priority`, `status`, `title` | `createdAt` |
 | `sortDir` | `asc`, `desc` | `desc` |
 
 The response is a Spring Data page: tasks are in `content`, with `totalElements`, `totalPages` and `number` (current page).
+Tasks with equal values in the `sortBy` field are ordered by `id` in the same direction, so paging never repeats or skips a task.
 
 ### Example Payload (`POST /api/tasks`)
 
@@ -162,6 +164,7 @@ The response is a Spring Data page: tasks are in `content`, with `totalElements`
 ```
 
 `title` is required (max 100 chars); `description` is optional (max 500 chars). `priority`, `status` and `category` default to `MEDIUM`, `TODO` and `OTHER`. A new task's `dueDate` must be today or later; updates may keep a date that has since passed.
+`id`, `createdAt` and `updatedAt` are set by the server: they are returned in responses and ignored if sent in a request body.
 
 ### Example Requests
 
@@ -173,6 +176,9 @@ curl -X POST http://localhost:8080/api/tasks \
 
 # High-priority work tasks, earliest due date first, 10 per page
 curl "http://localhost:8080/api/tasks?priority=HIGH&category=WORK&sortBy=dueDate&sortDir=asc&size=10"
+
+# Overdue tasks, most urgent first
+curl "http://localhost:8080/api/tasks?overdue=true&sortBy=dueDate&sortDir=asc"
 
 # Mark task 1 as done
 curl -X PATCH http://localhost:8080/api/tasks/1/status \
