@@ -41,10 +41,20 @@ public class TaskService {
      */
     public Page<Task> getAllTasks(Task.Status status, Task.Priority priority, Task.Category category,
                                   String keyword, Pageable pageable) {
-        
-        
+        return getAllTasks(status, priority, category, keyword, false, pageable);
+    }
+
+    /**
+     * Same as {@link #getAllTasks(Task.Status, Task.Priority, Task.Category, String, Pageable)},
+     * and when {@code overdueOnly} is true keeps only overdue tasks (not {@code DONE}, due
+     * before today), matching the overdue count in {@link #getTaskStats()}.
+     */
+    public Page<Task> getAllTasks(Task.Status status, Task.Priority priority, Task.Category category,
+                                  String keyword, boolean overdueOnly, Pageable pageable) {
         String normalizedKeyword = (keyword == null || keyword.isBlank()) ? null : escapeLikePattern(keyword.trim());
-        return taskRepository.findWithFilters(status, priority, category, normalizedKeyword, pageable);
+        LocalDate overdueAsOf = overdueOnly ? LocalDate.now() : null;
+        return taskRepository.findWithFilters(status, priority, category, normalizedKeyword,
+                overdueAsOf, Task.Status.DONE, pageable);
     }
 
     /**

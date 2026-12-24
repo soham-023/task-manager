@@ -23,7 +23,8 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
      * Paged, sortable query combining the optional filters. Every argument may be
      * {@code null} to skip that criterion; {@code keyword} is a case-insensitive
      * partial match against the title, with {@code !} as the LIKE escape character
-     * (see {@code TaskService#escapeLikePattern}).
+     * (see {@code TaskService#escapeLikePattern}). A non-null {@code overdueAsOf}
+     * keeps only overdue tasks: not {@code DONE} and due strictly before that date.
      */
     @Query("SELECT t FROM Task t WHERE " +
            "(:status IS NULL OR t.status = :status) AND " +
@@ -32,7 +33,8 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
            "(:priority IS NULL OR t.priority = :priority) AND " +
            "(:category IS NULL OR t.category = :category) AND " +
            
-           "(:keyword IS NULL OR LOWER(t.title) LIKE LOWER(CONCAT('%', :keyword, '%')) ESCAPE '!')")
+           "(:keyword IS NULL OR LOWER(t.title) LIKE LOWER(CONCAT('%', :keyword, '%')) ESCAPE '!') AND " +
+           "(:overdueAsOf IS NULL OR (t.status <> :doneStatus AND t.dueDate IS NOT NULL AND t.dueDate < :overdueAsOf))")
     Page<Task> findWithFilters(@Param("status") Task.Status status,
                                
                                @Param("priority") Task.Priority priority,
@@ -40,6 +42,8 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
                                @Param("category") Task.Category category,
                                
                                @Param("keyword") String keyword,
+                               @Param("overdueAsOf") LocalDate overdueAsOf,
+                               @Param("doneStatus") Task.Status doneStatus,
                                Pageable pageable);
 
     /**

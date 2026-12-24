@@ -597,4 +597,24 @@ class TaskControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[*].id", contains(first.intValue())));
     }
+
+    @Test
+    void getAllTasks_overdueFilter_returnsOnlyOpenTasksPastTheirDueDate() throws Exception {
+        Task late = new Task("Late", null, Task.Priority.HIGH, Task.Status.TODO, LocalDate.now().minusDays(3));
+        Task lateButDone = new Task("Late but done", null, Task.Priority.LOW, Task.Status.DONE, LocalDate.now().minusDays(3));
+        Task dueToday = new Task("Due today", null, Task.Priority.LOW, Task.Status.TODO, LocalDate.now());
+        taskRepository.save(late);
+        taskRepository.save(lateButDone);
+        taskRepository.save(dueToday);
+        createSampleTask("No due date", Task.Priority.LOW, Task.Status.TODO);
+
+        mockMvc.perform(get("/api/tasks").param("overdue", "true"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements", is(1)))
+                .andExpect(jsonPath("$.content[0].title", is("Late")));
+
+        mockMvc.perform(get("/api/tasks").param("overdue", "false"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements", is(4)));
+    }
 }
